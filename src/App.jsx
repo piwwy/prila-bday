@@ -1,10 +1,12 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
   motion,
   useScroll,
   useTransform,
   useInView,
+  AnimatePresence,
 } from "framer-motion";
+import confetti from "canvas-confetti";
 
 /* ─── Floating Petal Particles ─── */
 const PETALS = ["🌸", "🌷", "🌹", "✿", "❀", "💮"];
@@ -47,6 +49,82 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
+/* ─── Finale Celebration Component ─── */
+function FinaleCelebration() {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.5 });
+  const [showMakeLove, setShowMakeLove] = useState(false);
+
+  useEffect(() => {
+    if (isInView) {
+      // Trigger confetti multiple times for a bigger celebration
+      const duration = 3 * 1000;
+      const animationEnd = Date.now() + duration;
+      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+      const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+      const interval = setInterval(function() {
+        const timeLeft = animationEnd - Date.now();
+
+        if (timeLeft <= 0) {
+          return clearInterval(interval);
+        }
+
+        const particleCount = 50 * (timeLeft / duration);
+        confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+        confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+      }, 250);
+
+      // Show "Make Love" words after a small delay
+      setTimeout(() => setShowMakeLove(true), 1000);
+
+      return () => clearInterval(interval);
+    }
+  }, [isInView]);
+
+  return (
+    <div ref={ref} className="relative py-10">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={isInView ? { opacity: 1, scale: 1 } : {}}
+        transition={{ duration: 1, type: "spring" }}
+      >
+        <motion.div
+          animate={{ y: [0, -12, 0] }}
+          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+        >
+          <span className="text-6xl sm:text-7xl md:text-8xl">💗</span>
+        </motion.div>
+
+        <h2 className="mt-6 font-serif text-4xl font-black text-blush-700 sm:mt-8 sm:text-5xl md:text-6xl lg:text-7xl">
+          I Love You Baby!
+        </h2>
+      </motion.div>
+
+      <AnimatePresence>
+        {showMakeLove && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ 
+              type: "spring",
+              stiffness: 100,
+              damping: 15,
+              delay: 0.5
+            }}
+            className="mt-8 flex justify-center"
+          >
+            <span className="font-script text-4xl sm:text-5xl md:text-6xl bg-gradient-to-r from-blush-400 via-blush-600 to-blush-400 bg-clip-text text-transparent drop-shadow-sm animate-pulse-slow">
+              "Make love"
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 /* ─── Photo Data (placeholders — swap with your own!) ─── */
 const PHOTOS = [
   { src: "images/3.jpg", caption: "hiya naman picture dito heh 💕" },
@@ -56,17 +134,37 @@ const PHOTOS = [
   { src: "images/13.jpg", caption: "Golden hour glow ✨" },
   { src: "images/11.jpg", caption: "Forever & always 💗" },
 ];
-
-/* ─── Her Favorites ─── */
 const FAVORITES = [
-  { emoji: "🌹", label: "Roses", note: "Classic, just like you" },
-  { emoji: "🌷", label: "Tulips", note: "Elegant & timeless" },
-  { emoji: "🥟", label: "Empanada", note: "Crispy on the outside, warm inside — also you" },
-  { emoji: "🥭", label: "Mangga", note: "asim naman daw" },
-  { emoji: "🥗", label: "Lumpiang Togue", note: "Underrated queen of merienda" },
-  { emoji: "🐕", label: "Dogs", note: "Because who doesn't love a good boi" },
+  { src: "/images/22.jpg", label: "Roses", note: "paborito bulaklak baby" },
+  { src: "/images/23.jpg", label: "Tulips", note: "tulips den daw paborito heh" },
+  { src: "/images/27.jpg", label: "Empanada", note: "kain na raw sa UP dapat daw may repolyo ha" },
+  { src: "/images/20.jpg", label: "Mangga", note: "manungkit na raw kami baby" },
+  { src: "/images/25.jpg", label: "Lumpiang Togue", note: "sawsaw suka baby lutong" },
+  { src: "/images/31.jpg", label: "Dogs", note: "prila naman daw ha" },
+  { src: "/images/28.jpg", label: "Cream-O", note: "paborito naman daw biscuit baby" },
+  { src: "/images/29.jpg", label: "Coke Zero", note: "sa 7-11 naman daw kaso ubos na" },
+  { src: "/images/30.jpg", label: "Nagaraya Orange", note: "subo na raw tig apat" },
+
+
 ];
 
+/* ─── Sa loob ng return ─── */
+<div className="grid grid-cols-2 md:grid-cols-3 gap-6 p-4">
+  {FAVORITES.map((fav, index) => (
+    <Reveal key={index} delay={index * 0.1}>
+      <div className="flex flex-col items-center bg-white/40 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-white/20 hover:scale-105 transition-transform">
+        <img
+          src={fav.src}  /* <--- DAPAT 'src' ITO, HINDI 'img' */
+          alt={fav.label}
+          className="w-24 h-24 sm:w-32 sm:h-32 object-cover rounded-xl shadow-md mb-3"
+          onError={(e) => { e.target.src = "https://placehold.co/400?text=Check+Path"; }}
+        />
+        <h4 className="font-serif font-bold text-blush-600 text-sm sm:text-base">{fav.label}</h4>
+        <p className="text-[10px] sm:text-xs text-center text-warm-gray italic px-2">{fav.note}</p>
+      </div>
+    </Reveal>
+  ))}
+</div>
 /* ─══════════════════════════════════════════════════════════════─ */
 /*                          MAIN APP                               */
 /* ─══════════════════════════════════════════════════════════════─ */
@@ -109,8 +207,29 @@ export default function App() {
             transition={{ delay: 0.5, duration: 0.8 }}
             className="text-[0.65rem] font-medium tracking-[0.2em] uppercase text-blush-400 sm:text-xs sm:tracking-[0.3em] md:text-sm"
           >
-            April 26, 2003 — a legend entered the chat
+            April 26, 2004 — a legend entered the chat
           </motion.p>
+
+          {/* Hero Portrait with Glow */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ 
+              duration: 1.2, 
+              delay: 0.3,
+              type: "spring",
+              stiffness: 80 
+            }}
+            className="relative mx-auto mb-8 h-48 w-48 overflow-hidden rounded-2xl border-4 border-white shadow-[0_0_30px_rgba(248,73,122,0.3)] sm:h-64 sm:w-64 md:h-80 md:w-80"
+          >
+            <div className="absolute inset-0 animate-glow-pulse z-10 pointer-events-none rounded-2xl" />
+            <img
+              src="images/hero.jpg"
+              alt="April"
+              className="h-full w-full object-cover transition-transform duration-700 hover:scale-110"
+              onError={(e) => { e.target.src = "https://placehold.co/600x600?text=April+🌸"; }}
+            />
+          </motion.div>
 
           <h1 className="font-serif text-[2.5rem] leading-[1.1] font-black tracking-tight text-blush-700 sm:text-5xl md:text-7xl lg:text-8xl">
             Happy Belated
@@ -144,29 +263,7 @@ export default function App() {
         </motion.div>
       </section>
 
-      {/* ════════════════ 2. WITTY INTRO CARD ════════════════ */}
-      <section className="relative mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 md:py-32">
-        <Reveal>
-          <div className="glass-card animate-glow-pulse p-6 sm:p-8 md:p-10">
-            <h2 className="mb-3 font-serif text-xl font-bold text-blush-600 sm:mb-4 sm:text-2xl md:text-3xl">
-              Technically speaking… ☝️🤓
-            </h2>
-            <p className="mb-3 text-sm leading-relaxed text-warm-gray sm:mb-4 sm:text-base md:text-lg">
-              I&apos;m not late. I&apos;m just <em>extending</em> the celebration so it
-              bleeds into May. Think of it as a{" "}
-              <span className="font-semibold text-blush-500">multi-month event</span>.
-            </p>
-            <p className="text-sm leading-relaxed text-warm-gray sm:text-base md:text-lg">
-              Being named <strong className="text-blush-600">April</strong> and born in{" "}
-              <strong className="text-blush-600">April</strong>?
-              That&apos;s{" "}
-              <span className="inline-flex items-center gap-1 rounded-full bg-blush-100 px-2.5 py-0.5 text-xs font-bold text-blush-600 sm:px-3 sm:text-sm">
-                Efficiency 100% 📈
-              </span>
-            </p>
-          </div>
-        </Reveal>
-      </section>
+
 
       {/* ════════════════ 3. FLOATING PHOTO GALLERY ════════════════ */}
       <section className="w-full px-0 py-14 sm:px-4 sm:py-20 md:py-28" id="gallery">
@@ -217,14 +314,25 @@ export default function App() {
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 md:gap-6 lg:gap-8">
           {FAVORITES.map((fav, i) => (
-            <Reveal key={fav.label} delay={i * 0.06}>
+            <Reveal key={i} delay={i * 0.06}>
               <motion.div
                 whileHover={{ y: -6, scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 className="glass-card flex flex-col items-center p-4 text-center transition-shadow hover:shadow-lg sm:p-5 md:p-7"
               >
-                <span className="mb-2 text-3xl sm:mb-3 sm:text-4xl md:text-5xl">{fav.emoji}</span>
-                <h3 className="font-serif text-sm font-bold text-blush-600 sm:text-base md:text-lg">{fav.label}</h3>
+                {/* Dito ilalagay ang Photo imbes na Emoji */}
+                <div className="mb-3 overflow-hidden rounded-xl shadow-inner">
+                  <img
+                    src={fav.src}
+                    alt={fav.label}
+                    className="h-24 w-24 object-cover sm:h-32 sm:w-32 md:h-40 md:w-40"
+                    onError={(e) => { e.target.src = "https://placehold.co/200?text=Image+Not+Found"; }}
+                  />
+                </div>
+
+                <h3 className="font-serif text-sm font-bold text-blush-600 sm:text-base md:text-lg">
+                  {fav.label}
+                </h3>
                 <p className="mt-1 text-[0.65rem] leading-relaxed text-warm-gray sm:mt-1.5 sm:text-xs md:text-sm">
                   {fav.note}
                 </p>
@@ -233,7 +341,6 @@ export default function App() {
           ))}
         </div>
       </section>
-
       {/* ════════════════ 5. VIDEO SECTION ════════════════ */}
       <section className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20 md:py-28" id="video">
         <Reveal className="mb-8 text-center sm:mb-14">
@@ -281,7 +388,7 @@ export default function App() {
               transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
               className="text-5xl font-black sm:text-6xl md:text-7xl"
             >
-              2003
+              2004
             </motion.p>
             <p className="mt-1.5 text-[0.6rem] font-semibold tracking-[0.25em] uppercase opacity-90 sm:mt-2 sm:text-xs sm:tracking-[0.35em] md:text-sm">
               A Legend Was Born
@@ -332,34 +439,9 @@ export default function App() {
           <div className="absolute left-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blush-200/50 blur-[80px] sm:h-[400px] sm:w-[400px] sm:blur-[100px] md:h-[500px] md:w-[500px] md:blur-[120px]" />
         </div>
 
-        <Reveal className="mx-auto max-w-md text-center sm:max-w-lg">
-          <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-          >
-            <span className="text-5xl sm:text-6xl md:text-7xl">💗</span>
-          </motion.div>
-
-          <h2 className="mt-6 font-serif text-3xl font-black text-blush-700 sm:mt-8 sm:text-4xl md:text-5xl">
-            I Love You, April
-          </h2>
-
-          <p className="mt-4 font-script text-lg leading-relaxed text-warm-gray sm:mt-6 sm:text-xl md:text-2xl">
-            This little corner of the internet exists because you make
-            the world a more beautiful place — just by being in it.
-          </p>
-
-          <p className="mt-3 text-sm leading-relaxed text-warm-gray sm:mt-4 sm:text-base md:text-lg">
-            Happy <em>(belated, fashionably late, perfectly timed)</em> Birthday.
-            <br />
-            Here&apos;s to Roses, Tulips, Empanadas, Mangga, Lumpiang Togue,
-            and every dog you will ever pet. 🌹🌷🥟🥭🥗🐕
-          </p>
-
-          <div className="mt-8 inline-flex items-center gap-1.5 rounded-full border border-blush-200 bg-white/60 px-4 py-2 text-xs font-semibold text-blush-600 backdrop-blur-md sm:mt-10 sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm">
-            Made with 💖 just for you
-          </div>
-        </Reveal>
+        <div className="mx-auto max-w-md text-center sm:max-w-lg">
+          <FinaleCelebration />
+        </div>
       </section>
 
       {/* ════════════════ FOOTER ════════════════ */}
